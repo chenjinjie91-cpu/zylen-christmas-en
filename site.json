@@ -1,0 +1,22 @@
+{
+  "title": "zylen's Christmas Tree 🎄",
+  "config": {
+    "title": "Merry Christmas",
+    "to": "",
+    "message": "Merry Christmas",
+    "from": "",
+    "font": "alexbrush",
+    "symbol": "combo"
+  },
+  "wishes": [],
+  "media": {
+    "photos": [],
+    "music": []
+  },
+  "cloud": true,
+  "payQr": {
+    "wechat": "pay/wechat.jpg",
+    "alipay": "pay/alipay.jpg"
+  },
+  "builtAt": "2026-12-05T11:10:55.728Z"
+}

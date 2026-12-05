@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#03060b" />
+  <title>zylen's Christmas Tree 🎄</title>
+  <meta name="gift-site" content="1" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎄</text></svg>" />
+  <link rel="stylesheet" href="style.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "./node_modules/three/build/three.module.js",
+        "three/addons/": "./node_modules/three/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <canvas id="scene"></canvas>
+
+  <div id="rec-badge" class="rec-badge hidden"><i></i><span id="rec-time">0:00</span></div>
+
+  <!-- 摄像头小窗 + 手势状态 -->
+  <aside id="cam-box" class="cam-box hidden">
+    <video id="cam" playsinline muted></video>
+    <canvas id="cam-overlay"></canvas>
+    <div id="gesture-label" class="gesture-label">Waiting for gestures…</div>
+  </aside>
+
+  <!-- 操作说明 -->
+  <aside id="help" class="help">
+    <h2>Camera gestures</h2>
+    <ul>
+      <li><b>✊ Fist</b>Gather into a tree</li>
+      <li><b>🖐 Open hand</b>Scatter into a galaxy</li>
+      <li><b>✌️ Peace sign</b>Sparkles spell your message</li>
+      <li><b>👍 Thumbs up</b><span id="help-thumb">Turns into a Christmas shape, again for the next</span></li>
+      <li><b>🤏 Pinch</b>Pick up a photo</li>
+      <li><b>☝️ Point a finger</b>Magic finger, swipe the sparkles</li>
+      <li><b>🖐↑ Wave upward</b>Fireworks</li>
+      <li><b>🙏 Prayer hands</b>Wishes float up as sky lanterns</li>
+      <li><b>↔ Move hand left/right</b>Rotate</li>
+      <li><b>🙌 Two hands</b>Apart to zoom in, together to zoom out</li>
+    </ul>
+    <h2 class="edit-only">Photos and music</h2>
+    <ul class="edit-only">
+      <li>📷 Tap any photo card on the tree to use your photo (then tap the “+” card to add more)</li>
+      <li>Or tap “🖼 Add photos” / “🎵 Add music” at the bottom, or drag files into the window</li>
+    </ul>
+    <h2 class="touch-only">Touch</h2>
+    <ul class="touch-only">
+      <li><b>👆 Drag one finger</b>Spin the tree, sparkles light up</li>
+      <li><b>🤏 Two fingers</b>Zoom in and out</li>
+      <li><b>👆👆 Double-tap</b>Fireworks</li>
+      <li><b>🖼 Tap a photo</b>View it larger</li>
+      <li><b>🎄 Switch</b>Tree, galaxy, message, shapes</li>
+      <li><b>🎅 Tap the top star 3 times</b>Santa flies by</li>
+      <li><b>🧹 More → Clean view</b>Hide buttons, tap to restore</li>
+    </ul>
+    <h2 class="mouse-only">Mouse / Keyboard</h2>
+    <ul class="mouse-only">
+      <li>Move the mouse as a magic finger, drag to rotate, double-click for fireworks, click a photo to enlarge</li>
+      <li><kbd>1</kbd>Tree <kbd>2</kbd>Galaxy <kbd>3</kbd>Photos <kbd>4</kbd>Message <kbd>5</kbd>Shapes <kbd>6</kbd>Countdown</li>
+      <li><kbd>D</kbd>Draw a tree <kbd>W</kbd>Wish <kbd>L</kbd>Release wishes <kbd>F</kbd>Fireworks <kbd>P</kbd>Show <kbd>R</kbd>Record</li>
+      <li><kbd>Space</kbd>Music <kbd>H</kbd>Clean view (press again to restore) <kbd>S</kbd>🎅 Santa flies by · Touch a star on the tree to see a wish</li>
+    </ul>
+  </aside>
+
+  <!-- 手机底部的五个大按钮；点「更多」弹出下面的工具栏 -->
+  <nav class="mobile-bar">
+    <button id="m-view"><i>🎄</i>Switch</button>
+    <button id="m-wish" class="paid"><i>🌟</i>Wish</button>
+    <button id="m-fire"><i>🎆</i>Fireworks</button>
+    <button id="m-share"><i>📤</i>Share</button>
+    <button id="m-more" aria-expanded="false"><i>⋯</i>More</button>
+  </nav>
+
+  <!-- 底部工具栏 -->
+  <nav class="toolbar">
+    <button id="btn-film" class="hero paid" title="Play the show from the start and record it as a video">🎬 Make video</button>
+    <span class="sep"></span>
+    <button id="btn-show" title="Auto show (P)">▶ Show</button>
+    <button id="btn-rec" class="paid" title="Record (R)">● Record</button>
+    <button id="btn-edit" class="edit-only paid" title="Add who it is for and your message">✏️ Customize</button>
+    <button id="btn-draw" title="Draw circles upward and the tree grows with your hand (D)">🌀 Draw a tree</button>
+    <button id="btn-wish" class="paid" title="Make a wish and hang it on the tree (W)">🌟 Wish</button>
+    <button id="btn-release" class="icon paid" data-label="Release wishes" title="Release all wishes (L, or prayer hands)">🏮</button>
+    <span class="sep"></span>
+    <label class="btn edit-only paid" title="Add photos: you can also tap a photo card on the tree or drag photos into the window">🖼 Add photos<input id="up-photo" type="file" accept="image/*" multiple hidden /></label>
+    <label class="btn edit-only paid" title="Add music: you can also drag music files into the window">🎵 Add music<input id="up-music" type="file" accept="audio/*" multiple hidden /></label>
+    <button id="btn-link" class="paid cloud-only" title="Save and get a gift link to send">🔗 Gift link</button>
+    <button id="btn-code" class="code-only" title="Show the recovery code again">🔑 Recovery code</button>
+    <button id="btn-make" class="gift-view-only" title="Make your own Christmas tree">🎁 Make my own</button>
+    <button id="btn-music" class="icon" data-label="Music" title="Music on/off (Space)">♪</button>
+    <button id="btn-next" class="icon" data-label="Next song" title="Next song">⏭</button>
+    <button id="btn-cam" class="icon" data-label="Camera" title="Camera on/off">📷</button>
+    <button id="btn-full" title="Full screen (click again or press Esc to exit)">🖥 Full screen</button>
+    <button id="btn-clean" class="mobile-only" title="Hide all buttons">🧹 Clean view</button>
+    <button id="btn-help" class="icon" data-label="Help" title="Show/hide help">?</button>
+  </nav>
+  <div id="now-playing" class="now-playing"></div>
+
+  <!-- 画圈长树的控制条 -->
+  <div id="draw-panel" class="draw-panel hidden">
+    <p class="draw-intro"><b>🌀 Draw a tree</b>Point your index finger ☝️ (or hold the mouse button) and start at the bottom of the tree, <em>circling as you move up</em>. The tree grows wherever your hand goes. Big or small circles both work. Stop anytime and the rest grows by itself.</p>
+    <div class="draw-bar"><i id="draw-bar"></i></div>
+    <p id="draw-status" class="draw-status"></p>
+    <div class="draw-actions">
+      <button id="draw-clear">Restart</button>
+      <button id="draw-cancel" title="Esc">Cancel</button>
+      <button id="draw-done" class="primary" title="Don't want to wait? Tap to finish now (Enter)">✓ Finish now</button>
+    </div>
+  </div>
+  <div id="toast" class="toast"></div>
+  <div id="drop-hint" class="drop-hint hidden"><div>Drop to add your photos / music</div></div>
+
+  <!-- 定制 -->
+  <dialog id="settings" class="settings">
+    <form method="dialog" id="settings-form">
+      <h2>Who is this gift for?</h2>
+      <label>To<input name="to" maxlength="10" placeholder="e.g. Emma" /></label>
+      <label>Message<small>The sparkles spell this out in the script font below</small><input name="message" maxlength="20" placeholder="Merry Christmas" /></label>
+      <label>From<input name="from" maxlength="10" placeholder="e.g. Jack" /></label>
+      <label>Title<input name="title" maxlength="24" placeholder="Merry Christmas" /></label>
+      <label>Script font<select name="font" id="font-select"></select></label>
+      <label>👍 Thumbs up turns into<select name="symbol" id="symbol-select"></select></label>
+      <div class="row">
+        <button value="cancel" class="ghost" formnovalidate>Cancel</button>
+        <button value="save" class="primary">Save and preview</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- 许愿 -->
+  <dialog id="wish-dialog" class="settings">
+    <form method="dialog" id="wish-form">
+      <h2>🌟 Make a wish</h2>
+      <label>Your wish<small>Up to 24 characters. The sparkles will spell it out first</small><input name="text" maxlength="24" placeholder="See the snow together next year" autocomplete="off" required /></label>
+      <label>Name<small>optional</small><input name="from" maxlength="10" placeholder="e.g. Jack" autocomplete="off" /></label>
+      <div class="row">
+        <button value="cancel" class="ghost" formnovalidate>Cancel</button>
+        <button value="wish" class="primary">Wish ✨</button>
+      </div>
+      <p id="wish-count" class="wish-count"></p>
+      <ul id="wish-list" class="wish-list"></ul>
+    </form>
+  </dialog>
+
+  <!-- 收费版：付款 -->
+  <dialog id="pay-dialog" class="settings pay">
+    <form method="dialog">
+      <h2>🎁 Make it a gift for someone</h2>
+      <ul class="pay-features">
+        <li>🖼 Hang your photos on the tree</li>
+        <li>✍️ Add their name and your message</li>
+        <li>🎵 Play your own song</li>
+        <li>🌟 Make wishes and release sky lanterns with prayer hands</li>
+        <li>🎬 Record it as a video in one tap</li>
+        <li class="cloud-only">🔗 Get a gift link they can open</li>
+      </ul>
+      <div class="pay-price"><b id="pay-price">¥0.99</b><span id="pay-note"></span></div>
+      <div id="pay-choose" class="row">
+        <button type="button" id="pay-wechat" class="wechat">WeChat Pay</button>
+        <button type="button" id="pay-alipay" class="alipay">Alipay</button>
+      </div>
+      <div id="pay-qr" class="pay-qr hidden"><img id="pay-qr-img" alt="Payment QR code" /><p id="pay-qr-tip"></p></div>
+      <div id="pay-mock" class="pay-mock hidden">
+        <p>🧪 Test mode: no real charge</p>
+        <button type="button" id="pay-mock-btn" class="primary">Simulate payment</button>
+      </div>
+      <p id="pay-status" class="pay-status"></p>
+      <details id="pay-restore" class="pay-restore hidden">
+        <summary>Already paid? Restore with your recovery code</summary>
+        <div class="restore-row">
+          <input id="restore-code" maxlength="8" placeholder="6-character code" autocomplete="off" autocapitalize="characters" spellcheck="false" />
+          <button type="button" id="restore-btn" class="primary">Restore</button>
+        </div>
+        <p id="restore-msg" class="pay-status"></p>
+      </details>
+      <div class="row">
+        <button type="button" id="pay-check" class="ghost hidden">I have paid</button>
+        <button value="cancel" class="ghost" formnovalidate>Maybe later</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- 收款码版：付款后给恢复码 -->
+  <dialog id="code-dialog" class="settings code">
+    <form method="dialog">
+      <h2>🎉 Unlocked</h2>
+      <p class="link-tip">Here is your <b>recovery code</b>. Please <b>take a screenshot</b>:</p>
+      <div id="code-show" class="code-show"></div>
+      <p class="link-tip">If you close this page, open it again, tap any 🔒 button → “Already paid? Restore with your recovery code” and enter it. Your names, wishes and photos will be back.</p>
+      <p class="link-tip dim">On another phone, computer or browser the code still unlocks, but you will need to add your photos again. Keep the code to yourself.</p>
+      <div class="row"><button value="ok" class="primary">I took a screenshot</button></div>
+    </form>
+  </dialog>
+
+  <!-- 收费版：专属链接 -->
+  <dialog id="link-dialog" class="settings">
+    <form method="dialog">
+      <h2>🔗 Your gift link is ready</h2>
+      <p class="link-tip">Send it to them. They will see the tree you made, with your photos, message and music.</p>
+      <input id="link-url" readonly />
+      <div class="row">
+        <button type="button" id="link-copy" class="primary">Copy link</button>
+        <button value="close" class="ghost">Close</button>
+      </div>
+      <p class="link-tip dim">If you change anything later, tap “Gift link” again to update the same link.</p>
+    </form>
+  </dialog>
+
+  <!-- 开始页：浏览器要求先点一下才能放声音、开摄像头 -->
+  <section id="start" class="start">
+    <div class="start-card">
+      <div class="start-tree">🎄</div>
+      <h2 id="start-title">Make a Christmas gift with your hands</h2>
+      <p class="gift-only">Spin the tree with your finger, light up the sparkles, make a wish, set off fireworks.<br />For more fun, turn on the camera and use gestures: make a fist to form the tree, open your hand to scatter a galaxy, show a peace sign to see my message, and wave upward for fireworks.<br /><span class="dim">The camera image is processed only on your device and never uploaded.</span></p>
+      <p class="edit-only">Make a fist to form the tree, open your hand for a galaxy, show a peace sign to spell your message, wave upward for fireworks.<br />When you are done, tap “Make video” and send it to them.<br />📷 Tap a photo card on the tree to use your own photo.<br /><span class="dim">Everything is processed only on your computer and never uploaded.</span></p>
+      <button id="btn-start" class="primary">Turn on the camera and start</button>
+      <button id="btn-start-nocam" class="ghost">Start without the camera</button>
+      <p id="start-status" class="start-status"></p>
+    </div>
+  </section>
+
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>
